@@ -656,7 +656,7 @@ function renderCost(){
   const c = costOf(S.loans), drift = driftAr(), am = amortAr();
   const rows = [
     ["Räntekostnad brutto", c.brutto, ""],
-    ["Ränteavdrag", -c.avd, `${(AVD_LAG*100).toFixed(0)} % upp till ${kr(TAK_AVDRAG)} per person, sedan ${(AVD_HOG*100).toFixed(0)} %`],
+    ["Ränteavdrag", -c.avd, `på ränta ${kr(c.brutto)} + ränteförmån ${kr(c.forman)} = ${kr(c.underlag)}. ${(AVD_LAG*100).toFixed(0)} % upp till ${kr(TAK_AVDRAG)} per person, sedan ${(AVD_HOG*100).toFixed(0)} %`],
     ["Skatt på ränteförmånen", c.skatt, "beskattas som lön"],
     ["Räntekostnad netto", c.netto, "sum"],
     ["Driftkostnader", drift, ""],
