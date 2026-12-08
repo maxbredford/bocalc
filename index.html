@@ -722,10 +722,10 @@ function renderEng(){
 
 /* ---------- stresstest ---------- */
 function renderStress(){
-  const shocks=[0,0.01,0.02,0.03,0.04];
+  const shocks=[0,0.0025,0.005,0.01,0.0125];
   const cs = shocks.map(s=>costOf(S.loans,s));
   document.getElementById("stressHead").innerHTML =
-    `<tr><th>Ränteuppgång på rörligt</th>${shocks.map(s=>`<th>${s?"+"+(s*100).toFixed(0)+" pe":"idag"}</th>`).join("")}</tr>`;
+    `<tr><th>Ränteuppgång på rörligt</th>${shocks.map(s=>`<th>${s?"+"+(s*100).toFixed(2).replace(".",",")+" pe":"idag"}</th>`).join("")}</tr>`;
   const drift=driftAr(), am=amortAr();
   const tot = cs.map(c=>(c.netto+drift+am)/12);
   const rows = [
