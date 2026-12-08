@@ -76,6 +76,8 @@
   th{font-size:.87rem;font-weight:700;color:var(--ink);text-align:right;padding:.4rem .35rem;
      border-bottom:2px solid var(--hair-strong)}
   th:first-child{text-align:left}
+  .shock{display:flex;align-items:center;justify-content:flex-end;gap:.2rem;white-space:nowrap}
+  .shock input{width:4.4rem;padding:.3rem .3rem;font-size:.9rem;text-align:right}
   td{padding:.42rem .35rem;text-align:right;border-bottom:1px solid var(--hair);
      font-size:.97rem;color:var(--ink)}
   td:first-child{text-align:left}
@@ -246,7 +248,7 @@
 
 <section>
   <h2>Om räntan stiger</h2>
-  <p class="note">Bara lånedelar med tre månaders bindning räknas om. Jämförelseräntan ligger fast, så ränteförmånen och skatten på den krymper när räntan stiger. Det är med i siffrorna.</p>
+  <p class="note">Bara lånedelar med tre månaders bindning räknas om. Räntesteget i varje scenario går att ändra i rubrikraden. Jämförelseräntan ligger fast, så ränteförmånen och skatten på den krymper när räntan stiger. Det är med i siffrorna.</p>
   <div class="grid" style="grid-template-columns:1fr">
     <div><label>Vad klarar ni per månad, inklusive amortering</label><input id="utrymme" type="number" inputmode="numeric" min="0" step="500"></div>
   </div>
@@ -359,6 +361,7 @@ const DRIFT_DEF = [["Månadsavgift",0],["El",0],["Vatten och avlopp",0],["Värme
   ["Bredband och TV",0],["Parkering",0],["Hemförsäkring",0],["Underhållsreserv",0],["Övrigt",0]];
 const TAK_AVDRAG = 100000, AVD_LAG = 0.30, AVD_HOG = 0.21;
 const MAX_PCT = 25, MAX_KR = 1e10, MAX_TAK = 5e7;
+const STRESS_DEF = [0.25, 0.5, 1, 1.25];       // basscenarier för ränteuppgång, procentenheter
 
 // Statslåneränta: slr.json skrivs av GitHub-flödet och ligger bredvid den här filen.
 const SLR_JSON = "slr.json";
@@ -400,6 +403,7 @@ let S = {
   lantagare:[{namn:"Låntagare 1",marg:53,andel:100,arbgiv:"Swedbank"}],
   huvudbank:"Swedbank", hbKrav:"ja",
   lanDatum:idag(), slr:3.07, slrFran:"2026-09-25", slrPaslag:1.50, slrGolv:0.50,
+  stress:STRESS_DEF.slice(),
   persAll:"alla", formanAlla:"pers", utrymme:25000, pantbrev:0, brfAvg:0, ovrigtKop:0,
   listDatum:{...LIST_DATUM_DEF},
   drift: DRIFT_DEF.map(d=>({namn:d[0],v:d[1]})),
@@ -722,10 +726,17 @@ function renderEng(){
 
 /* ---------- stresstest ---------- */
 function renderStress(){
-  const shocks=[0,0.0025,0.005,0.01,0.0125];
+  const shocks=[0, ...S.stress.map(p=>clamp(num(p),0,MAX_PCT)/100)];
   const cs = shocks.map(s=>costOf(S.loans,s));
-  document.getElementById("stressHead").innerHTML =
-    `<tr><th>Ränteuppgång på rörligt</th>${shocks.map(s=>`<th>${s?"+"+(s*100).toFixed(2).replace(".",",")+" pe":"idag"}</th>`).join("")}</tr>`;
+  // Rubrikraden byggs bara en gång, annars tappar fältet fokus medan man skriver.
+  const head = document.getElementById("stressHead");
+  if(head.querySelectorAll("input[data-stress]").length !== S.stress.length){
+    head.innerHTML = `<tr><th>Ränteuppgång på rörligt</th><th>idag</th>${S.stress.map((_,i)=>
+      `<th><div class="shock">+<input type="number" inputmode="decimal" min="0" max="${MAX_PCT}" step="0.05" data-stress="${i}" aria-label="Ränteuppgång i procentenheter, scenario ${i+1}"><span>pe</span></div></th>`).join("")}</tr>`;
+  }
+  head.querySelectorAll("input[data-stress]").forEach(el=>{
+    if(el!==document.activeElement) el.value = S.stress[+el.dataset.stress];
+  });
   const drift=driftAr(), am=amortAr();
   const tot = cs.map(c=>(c.netto+drift+am)/12);
   const rows = [
@@ -1266,6 +1277,14 @@ document.addEventListener("input", e=>{
     S.lantagare[i][k] = (k==="marg"||k==="andel") ? clamp(num(t.value),0,100) : t.value;
     renderAll(); return;
   }
+  if(t.dataset.stress!==undefined){
+    const i=+t.dataset.stress;
+    if(i>=0 && i<S.stress.length){
+      S.stress[i] = clamp(num(t.value, STRESS_DEF[i]), 0, MAX_PCT);   // tomt fält ger basscenariot
+      renderStress();
+    }
+    return;
+  }
   if(t.closest("#loanRows")){
     const i=+t.dataset.i, k=t.dataset.k;
     if(!S.loans[i]) return;
@@ -1468,6 +1487,9 @@ function migrera(o, gammal){
     andel: clamp(num(p&&p.andel,0),0,100),
     arbgiv: ["Swedbank","Nordea","Ingen"].includes(p&&p.arbgiv) ? p.arbgiv : "Ingen"
   }));
+  d.stress = STRESS_DEF.map((def,i)=>
+    (Array.isArray(o.stress) && o.stress[i]!==undefined && o.stress[i]!==null)
+      ? clamp(num(o.stress[i],def),0,MAX_PCT) : def);
   d.loans = (Array.isArray(d.loans)?d.loans:[]).map(l=>({
     bank: BANKER.includes(l&&l.bank) ? l.bank : "Swedbank",
     typ: (l&&l.typ==="Personallån") ? "Personallån" : "Övrigt",
