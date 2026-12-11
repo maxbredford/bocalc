@@ -1,4 +1,4 @@
-{"kalla": "https://www.riksgalden.se/globalassets/dokument_sve/statslaneranta/statslanerantor.csv", "senaste": {"datum": "2026-12-04", "ranta": 2.95},"serie":[
+{"kalla": "https://www.riksgalden.se/globalassets/dokument_sve/statslaneranta/statslanerantor.csv", "senaste": {"datum": "2026-12-11", "ranta": 2.89},"serie":[
 ["2000-01-07", 5.82],
 ["2000-01-14", 5.83],
 ["2000-01-21", 5.89],
@@ -1403,5 +1403,6 @@
 ["2026-11-13", 2.9],
 ["2026-11-20", 2.99],
 ["2026-11-27", 2.88],
-["2026-12-04", 2.95]
+["2026-12-04", 2.95],
+["2026-12-11", 2.89]
 ]}
